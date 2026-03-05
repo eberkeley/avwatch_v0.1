@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AV Watch</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Nunito:wght@400;600;700;800;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0b0f;
+    --surface: #111318;
+    --surface2: #1a1d26;
+    --border: #252830;
+    --accent: #6bc4b8;
+    --accent2: #e07b54;
+    --accent3: #c8b97a;
+    --text: #edf0f4;
+    --muted: #7a8494;
+    --green: #7eb89a;
+    --orange: #d4956a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ── PHONE SHELL ── */
+  .phone {
+    width: 390px;
+    height: 844px;
+    background: var(--bg);
+    border-radius: 48px;
+    border: 2px solid #2a2d38;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 0 0 8px #0d0e12, 0 40px 120px rgba(0,0,0,0.8), 0 0 60px rgba(107,196,184,0.04);
+  }
+
+  .phone::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 120px; height: 34px;
+    background: #0d0e12;
+    border-radius: 0 0 20px 20px;
+    z-index: 100;
+  }
+
+  /* ── SCREENS ── */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .screen.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  /* ── STATUS BAR ── */
+  .status {
+    height: 50px;
+    padding: 14px 24px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .status-time { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500; }
+  .status-icons { display: flex; gap: 6px; align-items: center; }
+  .status-icons span { font-size: 12px; opacity: 0.8; }
+
+  /* ── SCROLLABLE BODY ── */
+  .scroll-body {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .scroll-body::-webkit-scrollbar { display: none; }
+
+  /* ── BOTTOM NAV ── */
+  .bottom-nav {
+    height: 80px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding-bottom: 16px;
+    flex-shrink: 0;
+  }
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    opacity: 0.45;
+    transition: opacity 0.2s;
+    padding: 8px 16px;
+  }
+  .nav-item.active { opacity: 1; }
+  .nav-item svg { width: 22px; height: 22px; }
+  .nav-item span { font-size: 10px; font-weight: 500; letter-spacing: 0.5px; }
+  .nav-item.active span { color: var(--accent); }
+  .nav-item.active svg { stroke: var(--accent); }
+
+  /* ── FAB ── */
+  .fab {
+    width: 60px; height: 60px;
+    background: var(--accent2);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 0 24px rgba(224,123,84,0.35);
+    margin-top: -20px;
+    transition: transform 0.15s, box-shadow 0.15s;
+    border: none;
+    flex-shrink: 0;
+  }
+  .fab:active { transform: scale(0.94); }
+
+  /* ════════════════════════════════════════
+     SCREEN 1: HOME / FEED
+  ════════════════════════════════════════ */
+  #home .header {
+    padding: 60px 24px 16px;
+    background: linear-gradient(180deg, #0d1117 0%, var(--bg) 100%);
+  }
+  #home .header-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  #home .logo {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 0.2px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .logo-icon { font-size: 16px; line-height: 1; }
+  #home .logo span { color: var(--accent); }
+  .notif-btn {
+    width: 36px; height: 36px;
+    background: var(--surface2);
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    position: relative;
+  }
+  .notif-dot {
+    position: absolute;
+    top: 6px; right: 6px;
+    width: 8px; height: 8px;
+    background: var(--accent2);
+    border-radius: 50%;
+    border: 1.5px solid var(--bg);
+  }
+  #home .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* alert banner */
+  .alert-banner {
+    margin: 0 24px 20px;
+    background: linear-gradient(135deg, rgba(224,123,84,0.12), rgba(224,123,84,0.04));
+    border: 1px solid rgba(224,123,84,0.3);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+  }
+  .alert-icon {
+    width: 36px; height: 36px;
+    background: rgba(224,123,84,0.15);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .alert-text { flex: 1; }
+  .alert-text strong { font-size: 13px; font-weight: 600; display: block; margin-bottom: 2px; }
+  .alert-text span { font-size: 11px; color: var(--muted); }
+
+  /* section header */
+  .section-header {
+    padding: 0 24px 12px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .section-title {
+    font-family: 'Nunito', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0px;
+  }
+  .section-link {
+    font-size: 12px;
+    color: var(--accent);
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* stats strip */
+  .stats-strip {
+    display: flex;
+    gap: 10px;
+    padding: 0 24px 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .stats-strip::-webkit-scrollbar { display: none; }
+  .stat-chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    min-width: 100px;
+    flex-shrink: 0;
+  }
+  .stat-chip .val {
+    font-family: 'Nunito', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-chip .lbl { font-size: 10px; color: var(--muted); line-height: 1.3; }
+  .stat-chip.red .val { color: var(--accent2); }
+  .stat-chip.cyan .val { color: var(--accent); }
+  .stat-chip.yellow .val { color: var(--accent3); }
+  .stat-chip.green .val { color: var(--green); }
+
+  /* incident card */
+  .incident-card {
+    margin: 0 24px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .incident-card:active { background: var(--surface2); border-color: #363a45; }
+  .incident-row {
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .incident-type-badge {
+    width: 40px; height: 40px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .badge-block { background: rgba(224,123,84,0.12); }
+  .badge-unpred { background: rgba(212,149,106,0.12); }
+  .badge-noise { background: rgba(200,185,122,0.12); }
+  .badge-safety { background: rgba(126,184,154,0.12); }
+
+  .incident-info { flex: 1; min-width: 0; }
+  .incident-type {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 3px;
+  }
+  .incident-location {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .incident-time {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    margin-top: 6px;
+  }
+  .incident-meta {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .verify-badge {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+  .verify-badge.corr { background: rgba(126,184,154,0.12); color: var(--green); }
+  .verify-badge.unver { background: rgba(107,114,128,0.15); color: var(--muted); }
+  .incident-ops { font-size: 11px; color: var(--muted); margin-left: auto; }
+
+  /* ════════════════════════════════════════
+     SCREEN 2: MAP / DASHBOARD
+  ════════════════════════════════════════ */
+  #map .map-area {
+    position: relative;
+    height: 340px;
+    background: #0f1218;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .map-bg {
+    position: absolute; inset: 0;
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(255,255,255,0.03) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(255,255,255,0.03) 40px);
+  }
+
+  /* SF streets — rough approximation */
+  .map-road {
+    position: absolute;
+    background: #1e2330;
+    border-radius: 2px;
+  }
+
+  /* heatmap blobs */
+  .heat-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(28px);
+    opacity: 0.55;
+  }
+
+  /* incident pins */
+  .map-pin {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+    z-index: 10;
+  }
+  .pin-dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--bg);
+    position: relative;
+  }
+  .pin-dot::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    opacity: 0.25;
+  }
+  .pin-red .pin-dot { background: var(--accent2); }
+  .pin-red .pin-dot::after { background: var(--accent2); }
+  .pin-orange .pin-dot { background: var(--orange); }
+  .pin-orange .pin-dot::after { background: var(--orange); }
+  .pin-cyan .pin-dot { background: var(--accent); }
+  .pin-cyan .pin-dot::after { background: var(--accent); }
+
+  .map-pin.pulse .pin-dot::after {
+    animation: pulse 2s ease-out infinite;
+  }
+  @keyframes pulse {
+    0% { transform: scale(1); opacity: 0.4; }
+    100% { transform: scale(3.5); opacity: 0; }
+  }
+
+  .map-overlay-top {
+    position: absolute;
+    top: 54px; left: 0; right: 0;
+    padding: 0 20px;
+    z-index: 20;
+    display: flex; gap: 8px;
+  }
+  .map-search {
+    flex: 1;
+    background: rgba(17,19,24,0.92);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--muted);
+    display: flex; align-items: center; gap: 8px;
+    backdrop-filter: blur(12px);
+  }
+  .filter-btn {
+    background: rgba(17,19,24,0.92);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex; align-items: center;
+    backdrop-filter: blur(12px);
+    cursor: pointer;
+  }
+
+  .map-legend {
+    position: absolute;
+    bottom: 12px; right: 12px;
+    background: rgba(10,11,15,0.88);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    z-index: 20;
+    backdrop-filter: blur(8px);
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 10px; color: var(--muted);
+    margin-bottom: 4px;
+    font-family: 'DM Mono', monospace;
+  }
+  .legend-item:last-child { margin-bottom: 0; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* filter chips */
+  .filter-chips {
+    display: flex; gap: 8px;
+    padding: 14px 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-shrink: 0;
+  }
+  .filter-chips::-webkit-scrollbar { display: none; }
+  .chip {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+    font-family: 'DM Mono', monospace;
+  }
+  .chip.active-chip {
+    background: rgba(107,196,184,0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* trend cards */
+  .trend-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 0 20px 16px;
+  }
+  .trend-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .trend-card .t-label { font-size: 10px; color: var(--muted); margin-bottom: 8px; font-family: 'DM Mono', monospace; }
+  .trend-card .t-val { font-family: 'Nunito', sans-serif; font-size: 22px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+  .trend-card .t-sub { font-size: 10px; color: var(--muted); }
+  .trend-card .t-bar {
+    margin-top: 10px;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .trend-card .t-fill {
+    height: 100%;
+    border-radius: 2px;
+  }
+
+  /* mini bar chart */
+  .mini-chart {
+    margin: 0 20px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .mini-chart-title {
+    font-size: 12px; color: var(--muted); margin-bottom: 14px;
+    font-family: 'DM Mono', monospace;
+  }
+  .bars { display: flex; align-items: flex-end; gap: 6px; height: 60px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .bar {
+    width: 100%;
+    border-radius: 4px 4px 0 0;
+    transition: opacity 0.2s;
+  }
+  .bar-lbl { font-size: 9px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  /* ════════════════════════════════════════
+     SCREEN 3: REPORT FORM
+  ════════════════════════════════════════ */
+  #report .form-header {
+    padding: 54px 24px 16px;
+    background: linear-gradient(180deg, #0d1117 0%, var(--bg) 100%);
+    display: flex; align-items: center; gap: 14px;
+  }
+  .back-btn {
+    width: 36px; height: 36px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .form-title {
+    font-family: 'Nunito', sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0px;
+  }
+
+  .form-body { padding: 8px 24px 24px; }
+
+  .form-section-label {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    margin-top: 20px;
+  }
+
+  .type-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .type-option {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .type-option:active, .type-option.selected {
+    border-color: var(--accent);
+    background: rgba(107,196,184,0.06);
+  }
+  .type-option .t-icon { font-size: 24px; margin-bottom: 6px; }
+  .type-option .t-name { font-size: 12px; font-weight: 600; }
+  .type-option .t-desc { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  .location-field {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 10px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .location-field:active { border-color: var(--accent); }
+  .location-field span { font-size: 13px; color: var(--muted); }
+  .location-field .loc-detected { color: var(--text); }
+
+  .describe-field {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    min-height: 80px;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .photo-row {
+    display: flex; gap: 10px;
+  }
+  .photo-add {
+    width: 72px; height: 72px;
+    background: var(--surface);
+    border: 1.5px dashed var(--border);
+    border-radius: 14px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    font-size: 9px; color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    transition: border-color 0.15s;
+  }
+  .photo-add:active { border-color: var(--accent); }
+
+  .anon-toggle {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .toggle-info { display: flex; align-items: center; gap: 10px; }
+  .toggle-info .t-label { font-size: 13px; font-weight: 500; }
+  .toggle-info .t-sub { font-size: 11px; color: var(--muted); }
+  .toggle {
+    width: 44px; height: 26px;
+    background: var(--accent);
+    border-radius: 13px;
+    position: relative;
+    cursor: pointer;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px; right: 3px;
+    width: 20px; height: 20px;
+    background: white;
+    border-radius: 50%;
+  }
+
+  .submit-btn {
+    width: 100%;
+    background: var(--accent2);
+    color: white;
+    border: none;
+    border-radius: 16px;
+    padding: 18px;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: 'Nunito', sans-serif;
+    cursor: pointer;
+    margin-top: 24px;
+    letter-spacing: 0px;
+    box-shadow: 0 0 28px rgba(224,123,84,0.25);
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .submit-btn:active { transform: scale(0.98); }
+
+  /* ════════════════════════════════════════
+     SCREEN 4: THANK YOU
+  ════════════════════════════════════════ */
+  #thanks {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 48px 36px;
+  }
+  .thanks-circle {
+    width: 100px; height: 100px;
+    background: rgba(126,184,154,0.12);
+    border: 2px solid var(--green);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 28px;
+    animation: pop 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  @keyframes pop {
+    from { transform: scale(0); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  #thanks h2 {
+    font-family: 'Nunito', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.1px;
+    margin-bottom: 12px;
+  }
+  #thanks p {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 32px;
+  }
+  .report-receipt {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    text-align: left;
+    margin-bottom: 32px;
+    width: 100%;
+  }
+  .receipt-row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+  .receipt-row:last-child { margin-bottom: 0; }
+  .receipt-row .r-label { color: var(--muted); font-family: 'DM Mono', monospace; }
+  .receipt-row .r-val { font-weight: 500; }
+  .receipt-row .r-val.green { color: var(--green); }
+  .done-btn {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    font-family: 'Nunito', sans-serif;
+  }
+
+  /* ════════════════════════════════════════
+     OUTER LAYOUT
+  ════════════════════════════════════════ */
+  .outer {
+    display: flex;
+    gap: 40px;
+    align-items: center;
+  }
+  .side-info {
+    width: 220px;
+    color: var(--muted);
+  }
+  .side-info .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .brand-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, rgba(107,196,184,0.18), rgba(107,196,184,0.04));
+    border: 1px solid rgba(107,196,184,0.28);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .brand-wordmark {
+    font-family: 'Nunito', sans-serif;
+    font-size: 21px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: 0.2px;
+    line-height: 1;
+  }
+  .brand-wordmark em { color: var(--accent); font-style: normal; }
+  .side-info .tagline { font-size: 13px; line-height: 1.6; margin-bottom: 28px; color: var(--muted); }
+  .flow-steps { display: flex; flex-direction: column; gap: 16px; }
+  .flow-step {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .flow-step:hover { background: var(--surface); border-color: var(--border); }
+  .flow-step.current { background: var(--surface); border-color: var(--accent); }
+  .step-num {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    flex-shrink: 0;
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+  .flow-step.current .step-num { background: var(--accent); border-color: var(--accent); color: #000; }
+  .step-text .s-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .step-text .s-desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
+
+  /* ════════════════════════════════════════
+     SCREEN 5: IMPACT NOTIFICATIONS
+  ════════════════════════════════════════ */
+  #notifs .notif-header {
+    padding: 54px 24px 16px;
+    background: linear-gradient(180deg, #0d1117 0%, var(--bg) 100%);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .notif-header-left { display: flex; align-items: center; gap: 14px; }
+  .notif-title {
+    font-family: 'Nunito', sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+  }
+  .notif-subtitle { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .notif-count-badge {
+    background: var(--accent2);
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* impact card */
+  .impact-card {
+    margin: 0 20px 10px;
+    border-radius: 16px;
+    padding: 15px 16px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: opacity 0.2s;
+  }
+  .impact-card:active { opacity: 0.85; }
+  .impact-card .ic-glow {
+    position: absolute; top: -20px; right: -20px;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    filter: blur(30px);
+    opacity: 0.35;
+  }
+
+  /* type variants */
+  .ic-cpuc {
+    background: linear-gradient(135deg, rgba(107,196,184,0.1), rgba(107,196,184,0.03));
+    border: 1px solid rgba(107,196,184,0.25);
+  }
+  .ic-cpuc .ic-glow { background: var(--accent); }
+  .ic-news {
+    background: linear-gradient(135deg, rgba(200,185,122,0.1), rgba(200,185,122,0.03));
+    border: 1px solid rgba(200,185,122,0.25);
+  }
+  .ic-news .ic-glow { background: var(--accent3); }
+  .ic-law {
+    background: linear-gradient(135deg, rgba(224,123,84,0.1), rgba(224,123,84,0.03));
+    border: 1px solid rgba(224,123,84,0.25);
+  }
+  .ic-law .ic-glow { background: var(--accent2); }
+  .ic-waymo {
+    background: linear-gradient(135deg, rgba(126,184,154,0.1), rgba(126,184,154,0.03));
+    border: 1px solid rgba(126,184,154,0.25);
+  }
+  .ic-waymo .ic-glow { background: var(--green); }
+
+  .ic-top {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 10px;
+  }
+  .ic-badge {
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .ic-badge-cpuc { background: rgba(107,196,184,0.12); }
+  .ic-badge-news { background: rgba(200,185,122,0.12); }
+  .ic-badge-law  { background: rgba(224,123,84,0.12); }
+  .ic-badge-waymo { background: rgba(126,184,154,0.12); }
+
+  .ic-source {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .ic-source.cpuc { color: var(--accent); }
+  .ic-source.news { color: var(--accent3); }
+  .ic-source.law  { color: var(--accent2); }
+  .ic-source.waymo { color: var(--green); }
+
+  .ic-time { font-size: 10px; color: var(--muted); margin-left: auto; font-family: 'DM Mono', monospace; }
+
+  .ic-title {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.35;
+    margin-bottom: 5px;
+  }
+  .ic-body {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+  .ic-footer {
+    display: flex; align-items: center; gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .ic-report-ref {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    flex: 1;
+  }
+  .ic-cta {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-family: 'DM Mono', monospace;
+  }
+  .ic-cta-cpuc  { background: rgba(107,196,184,0.12); color: var(--accent); }
+  .ic-cta-news  { background: rgba(200,185,122,0.12); color: var(--accent3); }
+  .ic-cta-law   { background: rgba(224,123,84,0.12); color: var(--accent2); }
+  .ic-cta-waymo { background: rgba(126,184,154,0.12); color: var(--green); }
+
+  /* unread indicator */
+  .impact-card.unread::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 50%; transform: translateY(-50%);
+    width: 3px; height: 60%;
+    border-radius: 0 2px 2px 0;
+  }
+  .ic-cpuc.unread::before { background: var(--accent); }
+  .ic-news.unread::before { background: var(--accent3); }
+  .ic-law.unread::before  { background: var(--accent2); }
+  .ic-waymo.unread::before { background: var(--green); }
+
+  /* section divider */
+  .notif-section-label {
+    padding: 12px 20px 8px;
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* ════════════════════════════════════════
+     SCREEN 6: INCIDENT DETAIL
+  ════════════════════════════════════════ */
+  #detail .detail-header {
+    padding: 54px 20px 14px;
+    background: linear-gradient(180deg, #0d1117 0%, var(--bg) 100%);
+    display: flex; align-items: center; gap: 12px;
+    flex-shrink: 0;
+  }
+  .detail-type-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(107,196,184,0.1);
+    border: 1px solid rgba(107,196,184,0.25);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 11px; font-weight: 600;
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 8px;
+  }
+  .detail-main-title {
+    font-family: 'Nunito', sans-serif;
+    font-size: 19px; font-weight: 800;
+    line-height: 1.25; margin-bottom: 6px;
+  }
+  .detail-meta-row {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 11px; color: var(--muted);
+    font-family: 'DM Mono', monospace; flex-wrap: wrap;
+  }
+  .detail-meta-row span { display: flex; align-items: center; gap: 4px; }
+
+  /* confidence bar */
+  .confidence-block {
+    margin: 0 20px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+  }
+  .conf-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .conf-label { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .conf-score { font-family: 'Nunito', sans-serif; font-size: 15px; font-weight: 800; color: var(--accent); }
+  .conf-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .conf-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), #7eb89a); }
+  .conf-legend { display: flex; justify-content: space-between; margin-top: 6px; }
+  .conf-legend span { font-size: 9px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  /* reaction bar */
+  .reaction-section {
+    margin: 0 20px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+  }
+  .reaction-title {
+    font-size: 10px; font-family: 'DM Mono', monospace;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+  .reaction-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rxn-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 12px;
+    border-radius: 24px;
+    border: 1.5px solid var(--border);
+    background: var(--surface2);
+    cursor: pointer;
+    font-size: 12px; font-weight: 600;
+    transition: all 0.18s;
+    user-select: none;
+  }
+  .rxn-btn .rxn-emoji { font-size: 14px; line-height: 1; }
+  .rxn-btn .rxn-count { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); }
+  .rxn-btn:active { transform: scale(0.95); }
+  .rxn-btn.reacted {
+    border-color: var(--accent);
+    background: rgba(107,196,184,0.1);
+  }
+  .rxn-btn.reacted .rxn-count { color: var(--accent); }
+  .rxn-btn.reacted-orange {
+    border-color: var(--accent2);
+    background: rgba(224,123,84,0.1);
+  }
+  .rxn-btn.reacted-orange .rxn-count { color: var(--accent2); }
+
+  /* structured additions */
+  .additions-section {
+    margin: 0 20px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .additions-title {
+    font-size: 10px; font-family: 'DM Mono', monospace;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 1px;
+    padding: 14px 16px 10px;
+  }
+  .addition-option {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .addition-option:active { background: var(--surface2); }
+  .addition-option.added { background: rgba(107,196,184,0.06); }
+  .add-icon {
+    width: 32px; height: 32px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex-shrink: 0;
+  }
+  .add-text { flex: 1; }
+  .add-label { font-size: 13px; font-weight: 600; margin-bottom: 1px; }
+  .add-sub { font-size: 11px; color: var(--muted); }
+  .add-check {
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 1.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all 0.15s;
+    font-size: 10px;
+  }
+  .addition-option.added .add-check {
+    background: var(--accent); border-color: var(--accent); color: #1a2420;
+  }
+
+  /* photo add strip */
+  .photo-strip {
+    margin: 0 20px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+  }
+  .photo-strip-title {
+    font-size: 10px; font-family: 'DM Mono', monospace;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+  .photo-thumbs { display: flex; gap: 8px; align-items: center; }
+  .photo-thumb {
+    width: 60px; height: 60px; border-radius: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; overflow: hidden; flex-shrink: 0;
+  }
+  .photo-thumb-add {
+    width: 60px; height: 60px; border-radius: 10px;
+    background: var(--surface2);
+    border: 1.5px dashed var(--border);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; cursor: pointer; flex-shrink: 0; transition: border-color 0.15s;
+    font-size: 9px; color: var(--muted); font-family: 'DM Mono', monospace;
+  }
+  .photo-thumb-add:active { border-color: var(--accent); }
+
+  /* community contributions */
+  .contrib-section { margin: 0 20px 14px; }
+  .contrib-title {
+    font-size: 10px; font-family: 'DM Mono', monospace;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 10px;
+  }
+  .contrib-item {
+    display: flex; gap: 10px; align-items: flex-start;
+    margin-bottom: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .contrib-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; flex-shrink: 0;
+  }
+  .contrib-body { flex: 1; }
+  .contrib-meta { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; margin-bottom: 3px; }
+  .contrib-meta strong { color: var(--text); }
+  .contrib-text { font-size: 12px; line-height: 1.45; }
+  .contrib-tag {
+    display: inline-block; margin-top: 5px;
+    font-size: 10px; padding: 2px 8px; border-radius: 20px;
+    font-family: 'DM Mono', monospace; font-weight: 500;
+  }
+  .tag-witness { background: rgba(107,196,184,0.12); color: var(--accent); }
+  .tag-expert  { background: rgba(200,185,122,0.15); color: var(--accent3); }
+  .tag-photo   { background: rgba(126,184,154,0.12); color: var(--green); }
+
+  /* ── helpers ── */
+  svg { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+
+<div class="outer">
+  <!-- Side panel -->
+  <div class="side-info">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" style="stroke:var(--accent);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      </div>
+      <div class="brand-wordmark">AV<em>Watch</em></div>
+    </div>
+    <div class="tagline">Building community trust through autonomous vehicle reporting.</div>
+    <div class="flow-steps">
+      <div class="flow-step current" id="step-home" onclick="goScreen('home')">
+        <div class="step-num">1</div>
+        <div class="step-text">
+          <div class="s-title">Incident Feed</div>
+          <div class="s-desc">Browse recent community-reported AV incidents</div>
+        </div>
+      </div>
+      <div class="flow-step" id="step-map" onclick="goScreen('map')">
+        <div class="step-num">2</div>
+        <div class="step-text">
+          <div class="s-title">Live Map</div>
+          <div class="s-desc">Heatmap of incidents by neighborhood</div>
+        </div>
+      </div>
+      <div class="flow-step" id="step-report" onclick="goScreen('report')">
+        <div class="step-num">3</div>
+        <div class="step-text">
+          <div class="s-title">Report an Incident</div>
+          <div class="s-desc">Submit a new AV incident in under 60 seconds</div>
+        </div>
+      </div>
+      <div class="flow-step" id="step-thanks" onclick="goScreen('thanks')">
+        <div class="step-num">4</div>
+        <div class="step-text">
+          <div class="s-title">Confirmation</div>
+          <div class="s-desc">Report receipt with confidence score</div>
+        </div>
+      </div>
+      <div class="flow-step" id="step-notifs" onclick="goScreen('notifs')">
+        <div class="step-num">5</div>
+        <div class="step-text">
+          <div class="s-title">Impact Notifications</div>
+          <div class="s-desc">CPUC, news, Waymo response, enforcement</div>
+        </div>
+      </div>
+      <div class="flow-step" id="step-detail" onclick="goScreen('detail')">
+        <div class="step-num">6</div>
+        <div class="step-text">
+          <div class="s-title">Incident Detail</div>
+          <div class="s-desc">Corroborate, react, add structured info</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phone -->
+  <div class="phone">
+
+    <!-- ══ SCREEN 1: HOME FEED ══ -->
+    <div class="screen active" id="home">
+      <div class="status">
+        <span class="status-time">9:41</span>
+        <div class="status-icons"><span>●●●</span><span>WiFi</span><span>⬛</span></div>
+      </div>
+
+      <div class="scroll-body">
+        <div class="header" style="padding:60px 24px 16px">
+          <div class="header-row">
+            <div class="logo">
+              <span class="logo-icon">👁</span>
+              AV<span>Watch</span>
+            </div>
+            <div class="notif-btn" onclick="goScreen('notifs')">
+              <svg width="16" height="16" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <div class="notif-dot"></div>
+            </div>
+          </div>
+          <div class="subtitle">San Francisco · Live</div>
+        </div>
+
+        <!-- Alert banner -->
+        <div class="alert-banner" onclick="goScreen('map')">
+          <div class="alert-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" style="stroke:#ff4d6d"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <div class="alert-text">
+            <strong>Incident cluster detected</strong>
+            <span>6 reports near Mission District in 2h</span>
+          </div>
+          <svg width="14" height="14" viewBox="0 0 24 24" style="color:var(--muted);flex-shrink:0"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+
+        <!-- Stats -->
+        <div class="section-header">
+          <div class="section-title">This Week</div>
+          <div class="section-link">All stats →</div>
+        </div>
+        <div class="stats-strip">
+          <div class="stat-chip cyan"><div class="val">247</div><div class="lbl">Reports submitted</div></div>
+          <div class="stat-chip red"><div class="val">38%</div><div class="lbl">Traffic blockages</div></div>
+          <div class="stat-chip yellow"><div class="val">21%</div><div class="lbl">Unpredictable driving</div></div>
+          <div class="stat-chip green"><div class="val">91%</div><div class="lbl">Reports geolocated</div></div>
+        </div>
+
+        <!-- Feed -->
+        <div class="section-header">
+          <div class="section-title">Recent Reports</div>
+          <div class="section-link">Filter</div>
+        </div>
+
+        <div class="incident-card" onclick="goScreen('detail')" style="cursor:pointer">
+          <div class="incident-row">
+            <div class="incident-type-badge badge-block">🚧</div>
+            <div class="incident-info">
+              <div class="incident-type">AV blocking traffic</div>
+              <div class="incident-location">Market St & 8th St, SoMa</div>
+              <div class="incident-time">8 min ago · Waymo</div>
+            </div>
+          </div>
+          <div class="incident-meta">
+            <span class="verify-badge corr">✓ Corroborated</span>
+            <span class="incident-ops">3 confirming reports</span>
+          </div>
+        </div>
+
+        <div class="incident-card" onclick="goScreen('detail')" style="cursor:pointer">
+          <div class="incident-row">
+            <div class="incident-type-badge badge-unpred">⚠️</div>
+            <div class="incident-info">
+              <div class="incident-type">Unpredictable driving</div>
+              <div class="incident-location">Valencia St & 22nd St, Mission</div>
+              <div class="incident-time">23 min ago · Waymo</div>
+            </div>
+          </div>
+          <div class="incident-meta">
+            <span class="verify-badge corr">✓ Corroborated</span>
+            <span class="incident-ops">2 confirming reports</span>
+          </div>
+        </div>
+
+        <div class="incident-card" onclick="goScreen('detail')" style="cursor:pointer">
+          <div class="incident-row">
+            <div class="incident-type-badge badge-safety">😟</div>
+            <div class="incident-info">
+              <div class="incident-type">Feeling unsafe near AV</div>
+              <div class="incident-location">Fell St & Masonic Ave, NoPa</div>
+              <div class="incident-time">41 min ago · Waymo</div>
+            </div>
+          </div>
+          <div class="incident-meta">
+            <span class="verify-badge unver">Unverified</span>
+            <span class="incident-ops">1 report</span>
+          </div>
+        </div>
+
+        <div class="incident-card" onclick="goScreen('detail')" style="cursor:pointer">
+          <div class="incident-row">
+            <div class="incident-type-badge badge-block">🚧</div>
+            <div class="incident-info">
+              <div class="incident-type">AV blocking bike lane</div>
+              <div class="incident-location">2nd St & Folsom St, SoMa</div>
+              <div class="incident-time">1h 12min ago · Waymo</div>
+            </div>
+          </div>
+          <div class="incident-meta">
+            <span class="verify-badge corr">✓ Corroborated</span>
+            <span class="incident-ops">5 confirming reports</span>
+          </div>
+        </div>
+
+        <div class="incident-card" onclick="goScreen('detail')" style="margin-bottom:24px;cursor:pointer">
+          <div class="incident-row">
+            <div class="incident-type-badge badge-noise">🔊</div>
+            <div class="incident-info">
+              <div class="incident-type">Excessive idling / noise</div>
+              <div class="incident-location">Geary Blvd & Divisadero, W. Addition</div>
+              <div class="incident-time">2h 5min ago · Waymo</div>
+            </div>
+          </div>
+          <div class="incident-meta">
+            <span class="verify-badge unver">Unverified</span>
+            <span class="incident-ops">1 report</span>
+          </div>
+        </div>
+
+      </div><!-- /scroll-body -->
+
+      <div class="bottom-nav">
+        <div class="nav-item active" onclick="goScreen('home')">
+          <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Feed</span>
+        </div>
+        <div class="nav-item" onclick="goScreen('map')">
+          <svg viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          <span>Map</span>
+        </div>
+        <div class="nav-item" onclick="goScreen('report')">
+          <div class="fab">
+            <svg width="22" height="22" viewBox="0 0 24 24" style="stroke:white"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </div>
+        </div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          <span>Data</span>
+        </div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Profile</span>
+        </div>
+      </div>
+    </div><!-- /home -->
+
+
+    <!-- ══ SCREEN 2: MAP ══ -->
+    <div class="screen" id="map">
+      <div class="status" style="position:absolute;top:0;left:0;right:0;z-index:30">
+        <span class="status-time">9:41</span>
+        <div class="status-icons"><span>●●●</span><span>WiFi</span><span>⬛</span></div>
+      </div>
+
+      <!-- Map -->
+      <div class="map-area">
+        <div class="map-bg"></div>
+
+        <!-- street grid -->
+        <div class="map-road" style="top:60px;left:0;right:0;height:2px;opacity:0.6"></div>
+        <div class="map-road" style="top:110px;left:0;right:0;height:1px;opacity:0.3"></div>
+        <div class="map-road" style="top:155px;left:0;right:0;height:2px;opacity:0.5"></div>
+        <div class="map-road" style="top:200px;left:0;right:0;height:1px;opacity:0.3"></div>
+        <div class="map-road" style="top:245px;left:0;right:0;height:2px;opacity:0.5"></div>
+        <div class="map-road" style="top:295px;left:0;right:0;height:1px;opacity:0.3"></div>
+        <div class="map-road" style="left:40px;top:0;bottom:0;width:1px;opacity:0.3"></div>
+        <div class="map-road" style="left:90px;top:0;bottom:0;width:2px;opacity:0.5"></div>
+        <div class="map-road" style="left:150px;top:0;bottom:0;width:1px;opacity:0.3"></div>
+        <div class="map-road" style="left:200px;top:0;bottom:0;width:2px;opacity:0.6"></div>
+        <div class="map-road" style="left:270px;top:0;bottom:0;width:1px;opacity:0.3"></div>
+        <div class="map-road" style="left:330px;top:0;bottom:0;width:2px;opacity:0.5"></div>
+
+        <!-- heat blobs -->
+        <div class="heat-blob" style="width:120px;height:120px;background:rgba(224,123,84,0.7);top:90px;left:130px"></div>
+        <div class="heat-blob" style="width:90px;height:90px;background:rgba(212,149,106,0.6);top:180px;left:50px"></div>
+        <div class="heat-blob" style="width:70px;height:70px;background:rgba(224,123,84,0.5);top:200px;left:270px"></div>
+        <div class="heat-blob" style="width:50px;height:50px;background:rgba(200,185,122,0.5);top:60px;left:290px"></div>
+        <div class="heat-blob" style="width:40px;height:40px;background:rgba(107,196,184,0.4);top:260px;left:160px"></div>
+
+        <!-- pins -->
+        <div class="map-pin pin-red pulse" style="top:130px;left:180px">
+          <div class="pin-dot"></div>
+        </div>
+        <div class="map-pin pin-red" style="top:145px;left:160px">
+          <div class="pin-dot"></div>
+        </div>
+        <div class="map-pin pin-orange" style="top:195px;left:75px">
+          <div class="pin-dot"></div>
+        </div>
+        <div class="map-pin pin-red" style="top:210px;left:290px">
+          <div class="pin-dot"></div>
+        </div>
+        <div class="map-pin pin-orange" style="top:80px;left:305px">
+          <div class="pin-dot"></div>
+        </div>
+        <div class="map-pin pin-cyan" style="top:265px;left:170px">
+          <div class="pin-dot"></div>
+        </div>
+        <div class="map-pin pin-red" style="top:115px;left:205px">
+          <div class="pin-dot"></div>
+        </div>
+
+        <!-- neighborhood labels -->
+        <div style="position:absolute;top:105px;left:140px;font-size:9px;font-family:'DM Mono',monospace;color:rgba(255,255,255,0.25);letter-spacing:1px">SOMA</div>
+        <div style="position:absolute;top:195px;left:45px;font-size:9px;font-family:'DM Mono',monospace;color:rgba(255,255,255,0.25);letter-spacing:1px">MISSION</div>
+        <div style="position:absolute;top:65px;left:265px;font-size:9px;font-family:'DM Mono',monospace;color:rgba(255,255,255,0.25);letter-spacing:1px">NOPA</div>
+
+        <!-- search bar -->
+        <div class="map-overlay-top">
+          <div class="map-search">
+            <svg width="14" height="14" viewBox="0 0 24 24" style="color:var(--muted);flex-shrink:0"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span>Search neighborhood…</span>
+          </div>
+          <div class="filter-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" style="color:var(--muted)"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          </div>
+        </div>
+
+        <!-- legend -->
+        <div class="map-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div>Traffic block</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--orange)"></div>Unpredictable</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>Unsafe feeling</div>
+        </div>
+      </div>
+
+      <!-- Filter chips -->
+      <div class="scroll-body">
+        <div class="filter-chips">
+          <div class="chip active-chip">All types</div>
+          <div class="chip">Blocking</div>
+          <div class="chip">Unpredictable</div>
+          <div class="chip">Unsafe</div>
+          <div class="chip">Noise</div>
+          <div class="chip">Last 24h</div>
+        </div>
+
+        <!-- Trend grid -->
+        <div style="padding:0 20px 10px">
+          <div class="section-title" style="margin-bottom:12px">SF Snapshot</div>
+        </div>
+        <div class="trend-grid">
+          <div class="trend-card">
+            <div class="t-label">BLOCKAGES</div>
+            <div class="t-val" style="color:var(--accent2)">94</div>
+            <div class="t-sub">↑ 18% vs last week</div>
+            <div class="t-bar"><div class="t-fill" style="width:72%;background:var(--accent2)"></div></div>
+          </div>
+          <div class="trend-card">
+            <div class="t-label">UNPREDICTABLE</div>
+            <div class="t-val" style="color:var(--orange)">56</div>
+            <div class="t-sub">↓ 4% vs last week</div>
+            <div class="t-bar"><div class="t-fill" style="width:44%;background:var(--orange)"></div></div>
+          </div>
+          <div class="trend-card">
+            <div class="t-label">HOTSPOT</div>
+            <div class="t-val" style="color:var(--accent);font-size:16px;margin-top:4px">SoMa</div>
+            <div class="t-sub">38 reports this week</div>
+            <div class="t-bar"><div class="t-fill" style="width:88%;background:var(--accent)"></div></div>
+          </div>
+          <div class="trend-card">
+            <div class="t-label">AVG RESPONSE</div>
+            <div class="t-val" style="color:var(--green)">—</div>
+            <div class="t-sub">No official response yet</div>
+            <div class="t-bar"><div class="t-fill" style="width:0%;background:var(--green)"></div></div>
+          </div>
+        </div>
+
+        <!-- Mini bar chart -->
+        <div class="mini-chart">
+          <div class="mini-chart-title">REPORTS BY DAY (PAST WEEK)</div>
+          <div class="bars">
+            <div class="bar-col"><div class="bar" style="height:30px;background:rgba(107,196,184,0.3)"></div><div class="bar-lbl">M</div></div>
+            <div class="bar-col"><div class="bar" style="height:44px;background:rgba(107,196,184,0.4)"></div><div class="bar-lbl">T</div></div>
+            <div class="bar-col"><div class="bar" style="height:28px;background:rgba(107,196,184,0.3)"></div><div class="bar-lbl">W</div></div>
+            <div class="bar-col"><div class="bar" style="height:50px;background:rgba(107,196,184,0.5)"></div><div class="bar-lbl">T</div></div>
+            <div class="bar-col"><div class="bar" style="height:58px;background:rgba(224,123,84,0.7)"></div><div class="bar-lbl">F</div></div>
+            <div class="bar-col"><div class="bar" style="height:40px;background:rgba(107,196,184,0.4)"></div><div class="bar-lbl">S</div></div>
+            <div class="bar-col"><div class="bar" style="height:22px;background:rgba(107,196,184,0.25)"></div><div class="bar-lbl">S</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item" onclick="goScreen('home')">
+          <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Feed</span>
+        </div>
+        <div class="nav-item active" onclick="goScreen('map')">
+          <svg viewBox="0 0 24 24" style="stroke:var(--accent)"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          <span style="color:var(--accent)">Map</span>
+        </div>
+        <div class="nav-item" onclick="goScreen('report')">
+          <div class="fab"><svg width="22" height="22" viewBox="0 0 24 24" style="stroke:white"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+        </div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          <span>Data</span>
+        </div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Profile</span>
+        </div>
+      </div>
+    </div><!-- /map -->
+
+
+    <!-- ══ SCREEN 3: REPORT FORM ══ -->
+    <div class="screen" id="report">
+      <div class="form-header">
+        <div class="back-btn" onclick="goScreen('home')">
+          <svg width="16" height="16" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        </div>
+        <div>
+          <div class="form-title">Report Incident</div>
+          <div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">~45 seconds to complete</div>
+        </div>
+      </div>
+
+      <div class="scroll-body">
+        <div class="form-body">
+
+          <div class="form-section-label">Incident Type</div>
+          <div class="type-grid">
+            <div class="type-option selected" onclick="selectType(this)">
+              <div class="t-icon">🚧</div>
+              <div class="t-name">Blocking traffic</div>
+              <div class="t-desc">Lane, stop, bike</div>
+            </div>
+            <div class="type-option" onclick="selectType(this)">
+              <div class="t-icon">⚠️</div>
+              <div class="t-name">Unpredictable</div>
+              <div class="t-desc">Sudden stops, weaving</div>
+            </div>
+            <div class="type-option" onclick="selectType(this)">
+              <div class="t-icon">😟</div>
+              <div class="t-name">Felt unsafe</div>
+              <div class="t-desc">Near-miss, close call</div>
+            </div>
+            <div class="type-option" onclick="selectType(this)">
+              <div class="t-icon">🔊</div>
+              <div class="t-name">Noise / idling</div>
+              <div class="t-desc">Excessive honking</div>
+            </div>
+          </div>
+
+          <div class="form-section-label">Location</div>
+          <div class="location-field">
+            <svg width="16" height="16" viewBox="0 0 24 24" style="color:var(--accent);flex-shrink:0"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span class="loc-detected">Market St & 8th St, SoMa</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" style="color:var(--muted);margin-left:auto"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+
+          <div class="form-section-label">AV Company</div>
+          <div class="type-grid" style="grid-template-columns:1fr 1fr 1fr">
+            <div class="type-option selected" onclick="selectType(this)" style="padding:10px 8px">
+              <div class="t-name" style="font-size:13px">Waymo</div>
+            </div>
+            <div class="type-option" onclick="selectType(this)" style="padding:10px 8px">
+              <div class="t-name" style="font-size:13px">Zoox</div>
+            </div>
+            <div class="type-option" onclick="selectType(this)" style="padding:10px 8px">
+              <div class="t-name" style="font-size:13px">Other</div>
+            </div>
+          </div>
+
+          <div class="form-section-label">Describe what happened</div>
+          <div class="describe-field">Waymo stopped in the middle of the bike lane and wouldn't move for several minutes…</div>
+
+          <div class="form-section-label">Add photo or video (optional)</div>
+          <div class="photo-row">
+            <div class="photo-add">
+              <svg width="20" height="20" viewBox="0 0 24 24" style="color:var(--muted)"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              Add
+            </div>
+          </div>
+
+          <div class="form-section-label" style="margin-top:20px">Privacy</div>
+          <div class="anon-toggle">
+            <div class="toggle-info">
+              <svg width="18" height="18" viewBox="0 0 24 24" style="color:var(--accent);flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <div>
+                <div class="t-label">Submit anonymously</div>
+                <div class="t-sub" style="font-size:10px;color:var(--muted)">Your identity is never shared</div>
+              </div>
+            </div>
+            <div class="toggle"></div>
+          </div>
+
+          <button class="submit-btn" onclick="goScreen('thanks')">Submit Report →</button>
+
+        </div>
+      </div>
+    </div><!-- /report -->
+
+
+    <!-- ══ SCREEN 4: THANKS ══ -->
+    <div class="screen" id="thanks">
+      <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 32px;text-align:center">
+        <div class="thanks-circle">
+          <svg width="40" height="40" viewBox="0 0 24 24" style="stroke:var(--green)"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <h2>Report submitted</h2>
+        <p>Your report has been added to the AV Watch community record and shared with regulators.</p>
+
+        <div class="report-receipt" style="width:100%">
+          <div class="receipt-row">
+            <span class="r-label">Report ID</span>
+            <span class="r-val" style="font-family:'DM Mono',monospace;font-size:11px">#AVW-2026-4471</span>
+          </div>
+          <div class="receipt-row">
+            <span class="r-label">Type</span>
+            <span class="r-val">Blocking traffic</span>
+          </div>
+          <div class="receipt-row">
+            <span class="r-label">Location</span>
+            <span class="r-val" style="font-size:11px">Market St & 8th, SoMa</span>
+          </div>
+          <div class="receipt-row">
+            <span class="r-label">Confidence</span>
+            <span class="r-val green">✓ Corroborated</span>
+          </div>
+          <div class="receipt-row" style="margin-top:4px;padding-top:10px;border-top:1px solid var(--border)">
+            <span class="r-label">Shared with</span>
+            <span class="r-val" style="font-size:11px">CPUC · NHTSA · Public</span>
+          </div>
+        </div>
+
+        <button class="done-btn" onclick="goScreen('home')">Back to feed</button>
+      </div>
+    </div><!-- /thanks -->
+
+
+
+    <!-- ══ SCREEN 5: IMPACT NOTIFICATIONS ══ -->
+    <div class="screen" id="notifs">
+      <div class="notif-header">
+        <div class="notif-header-left">
+          <div class="back-btn" onclick="goScreen('home')">
+            <svg width="16" height="16" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+          </div>
+          <div>
+            <div class="notif-title">Impact</div>
+            <div class="notif-subtitle">Your reports made a difference</div>
+          </div>
+        </div>
+        <div class="notif-count-badge">4 new</div>
+      </div>
+
+      <div class="scroll-body">
+
+        <div class="notif-section-label">New · Today</div>
+
+        <!-- CPUC Flagged -->
+        <div class="impact-card ic-cpuc unread">
+          <div class="ic-glow"></div>
+          <div class="ic-top">
+            <div class="ic-badge ic-badge-cpuc">🏛️</div>
+            <div>
+              <div class="ic-source cpuc">CPUC · Flagged</div>
+              <div class="ic-time">2h ago</div>
+            </div>
+          </div>
+          <div class="ic-title">Your report flagged by CPUC for formal review</div>
+          <div class="ic-body">The California Public Utilities Commission has opened a formal inquiry into the SoMa traffic blockage cluster you reported on March 3rd. Your report (#AVW-2026-4471) was among 8 cited in the inquiry filing.</div>
+          <div class="ic-footer">
+            <span class="ic-report-ref">Ref: #AVW-2026-4471 · Market & 8th</span>
+            <span class="ic-cta ic-cta-cpuc">View filing →</span>
+          </div>
+        </div>
+
+        <!-- News -->
+        <div class="impact-card ic-news unread">
+          <div class="ic-glow"></div>
+          <div class="ic-top">
+            <div class="ic-badge ic-badge-news">📰</div>
+            <div>
+              <div class="ic-source news">SF Chronicle · Cited</div>
+              <div class="ic-time">5h ago</div>
+            </div>
+          </div>
+          <div class="ic-title">AV Watch data cited in SF Chronicle investigation</div>
+          <div class="ic-body">"A Chronicle analysis of AV Watch community reports found 94 traffic blockage incidents in SoMa over the past 30 days — a rate 3x higher than Waymo's self-reported figures to the CPUC." Your report contributed to this dataset.</div>
+          <div class="ic-footer">
+            <span class="ic-report-ref">Ref: #AVW-2026-4471 + 93 others</span>
+            <span class="ic-cta ic-cta-news">Read article →</span>
+          </div>
+        </div>
+
+        <!-- Law Enforcement -->
+        <div class="impact-card ic-law unread">
+          <div class="ic-glow"></div>
+          <div class="ic-top">
+            <div class="ic-badge ic-badge-law">🚔</div>
+            <div>
+              <div class="ic-source law">SFPD · Responded</div>
+              <div class="ic-time">Yesterday</div>
+            </div>
+          </div>
+          <div class="ic-title">SFPD dispatched to incident you reported</div>
+          <div class="ic-body">San Francisco Police Department responded to a call at Market St & 8th St following your report and two corroborating submissions. Officers documented the stalled vehicle and filed a traffic obstruction report with Waymo's operations team.</div>
+          <div class="ic-footer">
+            <span class="ic-report-ref">Ref: #AVW-2026-4312 · Market & 8th</span>
+            <span class="ic-cta ic-cta-law">SFPD case →</span>
+          </div>
+        </div>
+
+        <div class="notif-section-label" style="margin-top:8px">Earlier · This Week</div>
+
+        <!-- Waymo Response -->
+        <div class="impact-card ic-waymo unread">
+          <div class="ic-glow"></div>
+          <div class="ic-top">
+            <div class="ic-badge ic-badge-waymo">🚗</div>
+            <div>
+              <div class="ic-source waymo">Waymo · Responded</div>
+              <div class="ic-time">2 days ago</div>
+            </div>
+          </div>
+          <div class="ic-title">Waymo issued a response to your cluster report</div>
+          <div class="ic-body">"We've identified a routing edge case responsible for extended stops near the Market & 8th intersection. A software update was deployed on March 4th. We thank the AV Watch community for surfacing this pattern — it was not captured in our internal telemetry."</div>
+          <div class="ic-footer">
+            <span class="ic-report-ref">Cluster: 8 reports · SoMa</span>
+            <span class="ic-cta ic-cta-waymo">Full response →</span>
+          </div>
+        </div>
+
+        <!-- Older: CPUC -->
+        <div class="impact-card ic-cpuc" style="margin-bottom:24px">
+          <div class="ic-glow"></div>
+          <div class="ic-top">
+            <div class="ic-badge ic-badge-cpuc">🏛️</div>
+            <div>
+              <div class="ic-source cpuc">CPUC · Added to Record</div>
+              <div class="ic-time">4 days ago</div>
+            </div>
+          </div>
+          <div class="ic-title">Report added to CPUC public docket R.25-01-007</div>
+          <div class="ic-body">Your February 28th report of an unpredictable lane change on Valencia St has been entered into the official CPUC rulemaking record on autonomous vehicle safety standards. It is now public record.</div>
+          <div class="ic-footer">
+            <span class="ic-report-ref">Ref: #AVW-2026-3891 · Valencia & 22nd</span>
+            <span class="ic-cta ic-cta-cpuc">View docket →</span>
+          </div>
+        </div>
+
+      </div><!-- /scroll-body -->
+
+      <div class="bottom-nav">
+        <div class="nav-item" onclick="goScreen('home')">
+          <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Feed</span>
+        </div>
+        <div class="nav-item" onclick="goScreen('map')">
+          <svg viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          <span>Map</span>
+        </div>
+        <div class="nav-item" onclick="goScreen('report')">
+          <div class="fab"><svg width="22" height="22" viewBox="0 0 24 24" style="stroke:white"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+        </div>
+        <div class="nav-item active" onclick="goScreen('notifs')">
+          <svg viewBox="0 0 24 24" style="stroke:var(--accent)"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span style="color:var(--accent)">Impact</span>
+        </div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Profile</span>
+        </div>
+      </div>
+    </div><!-- /notifs -->
+
+
+    <!-- ══ SCREEN 6: INCIDENT DETAIL ══ -->
+    <div class="screen" id="detail">
+      <div class="detail-header">
+        <div class="back-btn" onclick="goScreen('home')" style="flex-shrink:0">
+          <svg width="16" height="16" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        </div>
+        <div style="flex:1;min-width:0">
+          <div class="detail-type-pill">🚧 Blocking traffic</div>
+          <div class="detail-main-title">AV blocking traffic in bike lane</div>
+          <div class="detail-meta-row">
+            <span>📍 Market St &amp; 8th St, SoMa</span>
+            <span>· 8 min ago · Waymo</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="scroll-body">
+
+        <!-- Confidence -->
+        <div class="confidence-block">
+          <div class="conf-row">
+            <span class="conf-label">COMMUNITY CONFIDENCE</span>
+            <span class="conf-score">High · 84%</span>
+          </div>
+          <div class="conf-bar"><div class="conf-fill" style="width:84%"></div></div>
+          <div class="conf-legend">
+            <span>1 original report</span>
+            <span>+3 corroborations</span>
+            <span>+1 photo</span>
+          </div>
+        </div>
+
+        <!-- Reactions -->
+        <div class="reaction-section">
+          <div class="reaction-title">Tap to respond</div>
+          <div class="reaction-btns">
+            <div class="rxn-btn reacted" onclick="toggleReaction(this,'reacted')">
+              <span class="rxn-emoji">👀</span>
+              <span>I saw this</span>
+              <span class="rxn-count">14</span>
+            </div>
+            <div class="rxn-btn" onclick="toggleReaction(this,'reacted')">
+              <span class="rxn-emoji">🚲</span>
+              <span>Blocked my path</span>
+              <span class="rxn-count">6</span>
+            </div>
+            <div class="rxn-btn" onclick="toggleReaction(this,'reacted-orange')">
+              <span class="rxn-emoji">⚠️</span>
+              <span>Safety concern</span>
+              <span class="rxn-count">9</span>
+            </div>
+            <div class="rxn-btn" onclick="toggleReaction(this,'reacted')">
+              <span class="rxn-emoji">📍</span>
+              <span>Still happening</span>
+              <span class="rxn-count">3</span>
+            </div>
+            <div class="rxn-btn" onclick="toggleReaction(this,'reacted')">
+              <span class="rxn-emoji">✅</span>
+              <span>Cleared now</span>
+              <span class="rxn-count">1</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Structured additions -->
+        <div class="additions-section">
+          <div class="additions-title">Add information</div>
+
+          <div class="addition-option" onclick="toggleAddition(this)">
+            <div class="add-icon" style="background:rgba(107,196,184,0.1)">🕐</div>
+            <div class="add-text">
+              <div class="add-label">Still blocked when I passed</div>
+              <div class="add-sub">Adds time data to this report</div>
+            </div>
+            <div class="add-check"></div>
+          </div>
+
+          <div class="addition-option added" onclick="toggleAddition(this)">
+            <div class="add-icon" style="background:rgba(224,123,84,0.1)">🚑</div>
+            <div class="add-text">
+              <div class="add-label">Emergency vehicle was delayed</div>
+              <div class="add-sub">Flags for priority review</div>
+            </div>
+            <div class="add-check">✓</div>
+          </div>
+
+          <div class="addition-option" onclick="toggleAddition(this)">
+            <div class="add-icon" style="background:rgba(200,185,122,0.1)">🔔</div>
+            <div class="add-text">
+              <div class="add-label">AV honked or made noise</div>
+              <div class="add-sub">Adds noise data</div>
+            </div>
+            <div class="add-check"></div>
+          </div>
+
+          <div class="addition-option" onclick="toggleAddition(this)">
+            <div class="add-icon" style="background:rgba(126,184,154,0.1)">🧹</div>
+            <div class="add-text">
+              <div class="add-label">Resolved on its own</div>
+              <div class="add-sub">No intervention needed</div>
+            </div>
+            <div class="add-check"></div>
+          </div>
+
+          <div class="addition-option" onclick="toggleAddition(this)">
+            <div class="add-icon" style="background:rgba(107,196,184,0.1)">👮</div>
+            <div class="add-text">
+              <div class="add-label">I called or saw police respond</div>
+              <div class="add-sub">Flags for law enforcement tag</div>
+            </div>
+            <div class="add-check"></div>
+          </div>
+        </div>
+
+        <!-- Photo strip -->
+        <div class="photo-strip">
+          <div class="photo-strip-title">Community photos</div>
+          <div class="photo-thumbs">
+            <div class="photo-thumb">🚗</div>
+            <div class="photo-thumb-add" onclick="">
+              <svg width="16" height="16" viewBox="0 0 24 24" style="color:var(--muted)"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              Add
+            </div>
+          </div>
+        </div>
+
+        <!-- Community contributions feed -->
+        <div class="contrib-section">
+          <div class="contrib-title">Community additions</div>
+
+          <div class="contrib-item">
+            <div class="contrib-avatar" style="background:rgba(107,196,184,0.12)">🚲</div>
+            <div class="contrib-body">
+              <div class="contrib-meta"><strong>Cyclist · SoMa resident</strong> · 4 min ago</div>
+              <div class="contrib-text">Still blocking when I passed heading east on Market.</div>
+              <span class="contrib-tag tag-witness">👀 Witnessed</span>
+            </div>
+          </div>
+
+          <div class="contrib-item">
+            <div class="contrib-avatar" style="background:rgba(200,185,122,0.12)">🏛️</div>
+            <div class="contrib-body">
+              <div class="contrib-meta"><strong>SFMTA Staff · Verified</strong> · 6 min ago</div>
+              <div class="contrib-text">Logged with our AV incident desk. Ref: SFMTA-2026-0847.</div>
+              <span class="contrib-tag tag-expert">✓ Expert verified</span>
+            </div>
+          </div>
+
+          <div class="contrib-item" style="margin-bottom:0">
+            <div class="contrib-avatar" style="background:rgba(126,184,154,0.12)">📸</div>
+            <div class="contrib-body">
+              <div class="contrib-meta"><strong>Pedestrian · Anonymous</strong> · 7 min ago</div>
+              <div class="contrib-text">Added a photo — vehicle was straddling the bike lane and the parking lane.</div>
+              <span class="contrib-tag tag-photo">📷 Photo added</span>
+            </div>
+          </div>
+
+        </div>
+
+        <div style="height:24px"></div>
+      </div><!-- /scroll-body -->
+
+      <div class="bottom-nav">
+        <div class="nav-item" onclick="goScreen('home')">
+          <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Feed</span>
+        </div>
+        <div class="nav-item" onclick="goScreen('map')">
+          <svg viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          <span>Map</span>
+        </div>
+        <div class="nav-item" onclick="goScreen('report')">
+          <div class="fab"><svg width="22" height="22" viewBox="0 0 24 24" style="stroke:white"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+        </div>
+        <div class="nav-item" onclick="goScreen('notifs')">
+          <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Impact</span>
+        </div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Profile</span>
+        </div>
+      </div>
+    </div><!-- /detail -->
+
+  </div><!-- /phone -->
+</div><!-- /outer -->
+
+<script>
+  const screens = ['home','map','report','thanks','notifs','detail'];
+
+  function goScreen(id) {
+    screens.forEach(s => {
+      document.getElementById(s).classList.toggle('active', s === id);
+    });
+    screens.forEach(s => {
+      const step = document.getElementById('step-' + s);
+      if (step) step.classList.toggle('current', s === id);
+    });
+  }
+
+  function selectType(el) {
+    const grid = el.parentElement;
+    grid.querySelectorAll('.type-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function toggleReaction(el, activeClass) {
+    const wasReacted = el.classList.contains(activeClass);
+    const countEl = el.querySelector('.rxn-count');
+    const current = parseInt(countEl.textContent);
+    if (wasReacted) {
+      el.classList.remove(activeClass);
+      countEl.textContent = current - 1;
+    } else {
+      el.classList.add(activeClass);
+      countEl.textContent = current + 1;
+    }
+  }
+
+  function toggleAddition(el) {
+    const check = el.querySelector('.add-check');
+    const isAdded = el.classList.contains('added');
+    if (isAdded) {
+      el.classList.remove('added');
+      check.textContent = '';
+    } else {
+      el.classList.add('added');
+      check.textContent = '✓';
+      // brief flash animation
+      el.style.background = 'rgba(107,196,184,0.12)';
+      setTimeout(() => { el.style.background = ''; }, 400);
+    }
+  }
+
+  // live clock
+  function updateClock() {
+    const now = new Date();
+    const t = now.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit', hour12:false});
+    document.querySelectorAll('.status-time').forEach(el => el.textContent = t);
+  }
+  updateClock();
+  setInterval(updateClock, 30000);
+</script>
+</body>
+</html>
